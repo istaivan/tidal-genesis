@@ -1,0 +1,14 @@
+# polyitch.toml — 5-Language Polyglot WASM Configuration for Tidal Genesis v4.50
+[project]
+name = "tidal-genesis"
+version = "4.50"
+web_root = "live"
+engine = "ThreeJS"
+canvas = "body > canvas"
+
+[backends]
+clang = "tools/wasm/tidal_kernel.c"
+zig   = "tools/wasm/tidal_zig.zig"
+rust  = "tools/wasm/tidal_rust.rs"
+wat   = "tools/wasm/tidal_wat.wat"
+d     = "tools/wasm/tidal_d.d"

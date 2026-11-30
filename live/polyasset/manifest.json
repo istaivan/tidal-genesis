@@ -1,0 +1,35 @@
+{
+  "version": "4.00",
+  "formats": [
+    {
+      "ext": ".geo",
+      "file": "assets/polyasset/tidal_bathymetry.geo",
+      "role": "64x32 spherical oceanic bathymetry & thermal vent scalar field driving bloom spawning & subsurface glow"
+    },
+    {
+      "ext": ".ndc",
+      "file": "assets/polyasset/orbital_resonance.ndc",
+      "role": "4D [worldCat x solar x tidePhase x syzygy] hypercube driving tidal surge pressure & drone harmonics"
+    },
+    {
+      "ext": ".dxf",
+      "file": "assets/polyasset/astrolabe_plates.dxf",
+      "role": "AutoCAD R12 orbital astrolabe blueprint rendered live onto Briefing Deck & Codex schematics"
+    },
+    {
+      "ext": ".doi",
+      "file": "assets/polyasset/genesis_seals.doi",
+      "role": "12 compact 16x16 indexed-palette achievement & mastery seals decoded live for Codex & Mastery UI"
+    },
+    {
+      "ext": ".doa",
+      "file": "assets/polyasset/tidal_chimes.doa",
+      "role": "6 binary harmonic ornament cues synthesized live for Syzygy, Evolution, Passage & Achievement audio"
+    },
+    {
+      "ext": ".wav",
+      "file": "assets/polyasset/abyssal_hall_ir.wav",
+      "role": "1.4s deterministic stereo sub-glacial acoustic impulse response loaded into WebAudio ConvolverNode"
+    }
+  ]
+}

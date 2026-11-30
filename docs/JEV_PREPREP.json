@@ -1,0 +1,53 @@
+{
+ "game": "Tidal Genesis Micro Jam 058 May 2026",
+ "at": "2026-09-19 18:47",
+ "model": "claude-sonnet-5",
+ "cap_usd": 5.0,
+ "slices": [
+  {
+   "id": "decide:critterSystem._deriveBehaviorFromMorale",
+   "kind": "decide",
+   "file": "live/critterSystem.js",
+   "fn": "_deriveBehaviorFromMorale",
+   "line": 239,
+   "excerpt": "  _deriveBehaviorFromMorale(c) {\n    // Map morale [0,1] \u2192 panic intensity [0,1] using a curve that's flat\n    // near morale=1 (calm regime) and steepens as morale falls (cascade).\n    // panicT = (1 - morale)^1.5 gives a soft shoulder at high morale.\n    const panicT = Math.pow(1 - c.morale, 1.5);\n    // Baseline floor \u2014 even at morale=1 there's a sliver of imperfection\n    // so brave critters don't look mechanical. Timid critters (low bravery)\n    // have a higher floor.\n    const floor = 0.06 * (1.5 - Math.min(1.4, c.bravery));\n    const t = Math.max(floor, panicT);\n    return {\n      reactionDelay: t * (c._maxReactionDelay || 1.0),\n      wrongWay:      t * (c._maxWrongWay || 0.2),\n      freeze:        t * (c._maxFreezeChance || 0.1),\n    };\n  }",
+   "why": "the code decides for a non-player and a policy could weigh more than it does",
+   "ask": "Given this state, which of the listed options should this actor take, and why in one sentence?",
+   "shape": "{\"choice\": \"<one of the option ids>\", \"confidence\": 0.0, \"reason\": \"<one sentence>\"}",
+   "prompt_tokens": 596,
+   "max_tokens": 400,
+   "worst_usd": 0.01298,
+   "score": 2.5,
+   "notes": [
+    "0 branches",
+    "0 listed options",
+    "0 rolls"
+   ]
+  },
+  {
+   "id": "decide:sessionSeed.pickSolarType",
+   "kind": "decide",
+   "file": "live/sessionSeed.js",
+   "fn": "pickSolarType",
+   "line": 171,
+   "excerpt": "export function pickSolarType(r) {\n  return SOLAR_TYPES[Math.floor(r() * SOLAR_TYPES.length)];\n}",
+   "why": "the code decides for a non-player and a policy could weigh more than it does",
+   "ask": "Given this state, which of the listed options should this actor take, and why in one sentence?",
+   "shape": "{\"choice\": \"<one of the option ids>\", \"confidence\": 0.0, \"reason\": \"<one sentence>\"}",
+   "prompt_tokens": 370,
+   "max_tokens": 400,
+   "worst_usd": 0.01185,
+   "score": 2.5,
+   "notes": [
+    "0 branches",
+    "0 listed options",
+    "0 rolls"
+   ]
+  }
+ ],
+ "roadmap_hits": [],
+ "learnings": [
+  "2 candidate places across 21 files: decide 2",
+  "worst case per question at claude-sonnet-5: $0.0118\u2013$0.0130; a $5 sweep buys 385+ questions of the dearest shape"
+ ]
+}

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>TIDAL GENESIS v4.50 — Exo-World Tidal Survival</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js"
+        }
+      }
+    </script>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background-color: #000010; overflow: hidden;
+        font-family: 'Orbitron', 'Eurostile', 'Segoe UI', system-ui, sans-serif;
+        color: #aaddff;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      canvas { display: block; }
+      #ui-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 10;
+      }
+
+      /* ── TOP CENTER: Primary Metrics & Title (top: 10px) ── */
+      #hud-top {
+        position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+        display: flex; gap: 10px; align-items: center; pointer-events: none;
+      }
+      .hud-panel {
+        background: rgba(0,20,42,0.86); border: 1px solid rgba(0,220,255,0.38);
+        border-radius: 8px; padding: 5px 12px; color: #00eeff;
+        font-size: 9px; letter-spacing: 0.08em; backdrop-filter: blur(6px);
+        text-shadow: 0 0 8px #00eeff; text-align: center; min-width: 78px;
+      }
+      .hud-panel span { font-size: 14px; font-weight: 700; color: #fff; display: block; margin-top: 1px; }
+      .hud-panel.score-panel {
+        border-color: rgba(0,255,160,0.42); color: #00ffaa; text-shadow: 0 0 8px #00ffaa;
+      }
+      #hud-title {
+        background: rgba(0,10,30,0.92); border: 1px solid rgba(180,0,255,0.52);
+        border-radius: 8px; padding: 6px 14px; color: #cc88ff;
+        font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
+        text-shadow: 0 0 12px #cc88ff; white-space: nowrap;
+      }
+
+      /* ── TOP LEFT: Planet Rotation Dial + Star/World Telemetry ── */
+      #left-top-stack {
+        position: absolute; top: 10px; left: 12px;
+        display: flex; gap: 8px; align-items: flex-start; pointer-events: none;
+      }
+      #planet-rotation-ring {
+        background: rgba(0,10,30,0.85); border: 1px solid rgba(255,200,0,0.36);
+        border-radius: 8px; padding: 6px 8px; color: #ffcc00; font-size: 8px;
+        letter-spacing: 0.06em; text-shadow: 0 0 6px #ffcc00; text-align: center;
+      }
+      #rotation-canvas { display: block; margin: 3px auto 0; }
+      #solar-display {
+        background: rgba(0,10,30,0.86); border: 1px solid rgba(255,150,0,0.34);
+        border-radius: 8px; padding: 6px 10px; color: #ffaa44; font-size: 9px;
+        letter-spacing: 0.08em; pointer-events: none; text-align: left;
+        text-shadow: 0 0 8px #ffaa44; max-width: 210px; line-height: 1.35;
+      }
+      #solar-name { font-weight: 700; font-size: 10px; display: block; }
+      #solar-subtitle { display: block; font-size: 8px; color: #ffcc88; }
+      #axial-tilt-display { display: block; font-size: 8px; color: #aaddff; }
+      #moon-count-display { display: block; font-size: 8px; color: #cc88ff; }
+      #world-phenomenon-display { display: block; font-size: 7.6px; color: #00ffcc; margin-top: 2px; letter-spacing: 0.05em; }
+
+      /* ── TOP RIGHT: Credits HUD (top: 10px, injected by RoundManager) + Moons cleanly below (top: 56px) ── */
+      #moon-display {
+        position: absolute; top: 56px; right: 12px;
+        display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+      }
+      .moon-info {
+        background: rgba(0,10,30,0.84); border: 1px solid rgba(150,100,255,0.32);
+        border-radius: 6px; padding: 3px 9px; color: #aa77ff; font-size: 8.5px;
+        letter-spacing: 0.06em; text-shadow: 0 0 6px #aa77ff;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .moon-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+      /* ── MID LEFT: Vertical Tidal Power Meter (1-5) ── */
+      #strength-bar-container {
+        position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+        display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+      }
+      #strength-label {
+        color: #ff7722; font-size: 8.5px; letter-spacing: 0.12em;
+        text-shadow: 0 0 6px #ff6600; writing-mode: vertical-rl;
+      }
+      #strength-outer {
+        width: 14px; height: 150px; background: rgba(0,20,40,0.84);
+        border: 1px solid rgba(255,100,0,0.45); border-radius: 7px; overflow: hidden;
+        display: flex; flex-direction: column-reverse;
+      }
+      #strength-fill {
+        width: 100%; background: linear-gradient(0deg, #ff2200, #ff8800, #ffee00);
+        transition: height 0.25s; border-radius: 7px;
+      }
+
+      /* ── LOWER CENTER: Syzygy Forecast Pill + Tide Level Bar (bottom: 98px, well above toolbar + music bar) ── */
+      #tide-bar-container {
+        position: absolute; bottom: 98px; left: 50%; transform: translateX(-50%);
+        width: min(560px, 76vw); pointer-events: none;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+      }
+      #syzygy-forecast {
+        background: rgba(0,14,36,0.86); border: 1px solid rgba(0,220,255,0.32);
+        border-radius: 999px; padding: 2px 12px; color: #88ddff;
+        font-size: 8.5px; letter-spacing: 0.1em; text-shadow: 0 0 6px currentColor;
+        transition: border-color 0.25s, color 0.25s;
+      }
+      #tide-bar-label {
+        color: #00eeff; font-size: 9px; letter-spacing: 0.12em;
+        text-align: center; text-shadow: 0 0 6px #00eeff;
+      }
+      #tide-bar-outer {
+        width: 100%; height: 15px; background: rgba(0,20,40,0.84);
+        border: 1px solid rgba(0,200,255,0.42); border-radius: 8px;
+        overflow: hidden; position: relative;
+      }
+      #tide-bar-fill {
+        height: 100%; background: linear-gradient(90deg, #0044ff, #00eeff, #ff00aa);
+        transition: width 0.25s; border-radius: 8px;
+      }
+      #tide-bar-safe-marker {
+        position: absolute; top: 0; height: 100%;
+        background: rgba(0,255,130,0.20);
+        border-left: 2px solid rgba(0,255,140,0.92);
+        border-right: 2px solid rgba(0,255,140,0.92);
+        transition: left 0.25s, width 0.25s;
+      }
+
+      /* ── BOTTOM TOOLBAR (bottom: 36px — clears 30px #musicDisplay cleanly!) ── */
+      #tool-bar {
+        position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+        display: flex; gap: 6px; pointer-events: all;
+        max-width: calc(100vw - 220px); overflow-x: auto; scrollbar-width: none;
+        padding: 2px 4px;
+      }
+      #tool-bar::-webkit-scrollbar { display: none; }
+      .tool-btn {
+        background: rgba(0,20,50,0.92); border: 2px solid rgba(0,200,255,0.38);
+        border-radius: 8px; padding: 6px 11px; color: #00eeff; cursor: pointer;
+        font-family: inherit; font-size: 9px; letter-spacing: 0.06em;
+        transition: all 0.14s; text-shadow: 0 0 6px #00eeff;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        flex-shrink: 0;
+      }
+      .tool-btn:hover { background: rgba(0,75,135,0.94); border-color: #00eeff; }
+      .tool-btn.active {
+        background: rgba(0,115,195,0.95); border-color: #00ffcc;
+        color: #00ffcc; text-shadow: 0 0 10px #00ffcc;
+        box-shadow: 0 0 12px rgba(0,255,200,0.38);
+      }
+      .tool-btn[data-accent="#00aaff"] { border-bottom-color: #00aaff; }
+      .tool-btn[data-accent="#aa6633"] { border-bottom-color: #cc8855; }
+      .tool-btn[data-accent="#ff8800"] { border-bottom-color: #ff8800; }
+      .tool-btn[data-accent="#aa44ff"] { border-bottom-color: #cc88ff; }
+      .tool-btn[data-accent="#ff4444"] { border-bottom-color: #ff6666; }
+      .tool-btn[data-accent="#00ffcc"] { border-bottom-color: #00ffcc; }
+      .tool-btn .tool-icon { font-size: 16px; line-height: 1.1; }
+      .tool-btn .tool-label { font-size: 8.5px; white-space: nowrap; }
+      #tool-help-btn:hover { background: rgba(65,45,0,0.92) !important; border-color: #ffcc00 !important; }
+
+      /* ── CENTER TELEMETRY & FEEDBACK ── */
+      #msg-center {
+        position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%);
+        text-align: center; pointer-events: none; max-width: 78vw;
+      }
+      #msg-center .msg-text {
+        color: #00ffcc; font-size: clamp(12px, 2.2vw, 18px); font-weight: 700;
+        letter-spacing: 0.12em; text-shadow: 0 0 16px currentColor;
+        opacity: 0; transition: opacity 0.35s;
+      }
+      #crosshair {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 22px; height: 22px; pointer-events: none; opacity: 0.65;
+      }
+      #crosshair::before, #crosshair::after {
+        content: ''; position: absolute; background: rgba(0,255,200,0.78); border-radius: 2px;
+      }
+      #crosshair::before { width: 2px; height: 100%; top: 0; left: 50%; transform: translateX(-50%); }
+      #crosshair::after { height: 2px; width: 100%; top: 50%; left: 0; transform: translateY(-50%); }
+      #warning-flash {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none; opacity: 0;
+        background: radial-gradient(ellipse at center, transparent 52%, rgba(255,30,0,0.38) 100%);
+        transition: opacity 0.2s;
+      }
+
+      /* ── ACTIVE TRAIT PILLS (subtle ribbon cleanly below solar card) ── */
+      #active-traits-ribbon {
+        position: absolute; top: 112px; left: 12px;
+        display: flex; flex-wrap: wrap; gap: 4px; max-width: 260px; pointer-events: none;
+      }
+      .trait-chip {
+        background: rgba(15,40,75,0.84); border: 1px solid rgba(0,255,200,0.42);
+        border-radius: 999px; padding: 2px 7px; font-size: 8px; color: #77ffdd;
+        letter-spacing: 0.05em;
+      }
+
+      /* ── MODALS (HELP + FIELD CODEX) ── */
+      .tg-modal-backdrop {
+        display: none; position: fixed; inset: 0; bottom: 30px; z-index: 240;
+        background: rgba(0,5,16,0.88);
+        align-items: center; justify-content: center;
+        padding: 16px; pointer-events: all;
+      }
+      .tg-modal-card {
+        background: rgba(0,14,36,0.97); border: 2px solid #00eeff;
+        border-radius: 14px; padding: 18px 22px;
+        width: min(680px, 94vw); max-height: calc(100vh - 86px); overflow-y: auto;
+        box-shadow: 0 0 42px rgba(0,210,255,0.32);
+      }
+      .codex-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center; }
+      .codex-tab {
+        background: rgba(0,25,60,0.8); border: 1px solid rgba(0,200,255,0.35);
+        color: #88ccff; border-radius: 6px; padding: 6px 12px; cursor: pointer;
+        font-family: inherit; font-size: 9px; letter-spacing: 0.1em;
+      }
+      .codex-tab.active {
+        background: rgba(0,95,165,0.92); border-color: #00ffcc; color: #00ffcc;
+        box-shadow: 0 0 10px rgba(0,255,200,0.3);
+      }
+
+      /* ── LOADING SPLASH ── */
+      #tg-loading-splash {
+        position: fixed; inset: 0; z-index: 2147483647;
+        display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(ellipse at center, #001a33 0%, #000010 60%, #000005 100%);
+        opacity: 1; transition: opacity 420ms ease-in-out;
+      }
+      #tg-loading-splash.is-hiding { opacity: 0; pointer-events: none; }
+      #tg-loading-splash .tg-splash__content {
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        text-align: center; color: #00eeff;
+      }
+      #tg-loading-splash .tg-splash__title {
+        font-size: clamp(22px, 4vw, 38px); font-weight: 700; letter-spacing: 0.28em;
+        color: #00eeff; text-shadow: 0 0 20px #00eeff, 0 0 40px rgba(0,180,255,0.55);
+      }
+      #tg-loading-splash .tg-splash__sub {
+        font-size: clamp(10px, 1.4vw, 13px); letter-spacing: 0.28em;
+        color: #cc88ff; text-shadow: 0 0 12px #cc88ff; opacity: 0.9;
+      }
+      #tg-loading-splash .tg-splash__hex {
+        width: 84px; height: 84px; animation: tg-splash-spin 6s linear infinite;
+      }
+      #tg-loading-splash .tg-splash__hex svg { width: 100%; height: 100%; filter: drop-shadow(0 0 14px #00eeff); }
+      #tg-loading-splash .tg-splash__bar {
+        width: clamp(180px, 34vw, 300px); height: 4px; border-radius: 2px;
+        background: rgba(0,80,140,0.45); overflow: hidden; position: relative;
+      }
+      #tg-loading-splash .tg-splash__bar::after {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(90deg, transparent, #00eeff, transparent);
+        animation: tg-splash-sweep 1.5s linear infinite;
+      }
+      @keyframes tg-splash-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes tg-splash-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+      /* ── RESPONSIVE 960x720 & COMPACT VIEWPORTS ── */
+      @media (max-width: 980px) {
+        #hud-title { display: none; }
+        #solar-display { max-width: 165px; font-size: 8px; }
+        .tool-btn { padding: 5px 8px; }
+        #tool-bar { max-width: calc(100vw - 170px); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="tg-loading-splash" aria-live="polite">
+      <div class="tg-splash__content">
+        <div class="tg-splash__hex" aria-hidden="true">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="#00eeff" stroke-width="2"/>
+            <polygon points="50,20 75,35 75,65 50,80 25,65 25,35" fill="none" stroke="#cc88ff" stroke-width="1.5" opacity="0.75"/>
+            <circle cx="50" cy="50" r="6" fill="#00eeff"/>
+          </svg>
+        </div>
+        <div class="tg-splash__title">⬡ TIDAL GENESIS ⬡</div>
+        <div class="tg-splash__sub">M.S.V. THALASSA · EXO-WORLD SURVIVAL</div>
+        <div class="tg-splash__bar" aria-label="Loading"></div>
+      </div>
+    </div>
+
+    <div id="ui-overlay">
+      <!-- TOP CENTER -->
+      <div id="hud-top">
+        <div class="hud-panel">COLONIES<span id="colony-count">0</span></div>
+        <div id="hud-title">⬡ TIDAL GENESIS ⬡</div>
+        <div class="hud-panel">TIDE FORCE<span id="tide-force">0.50×1.0</span></div>
+        <div class="hud-panel score-panel">SCORE<span id="score-val">0</span></div>
+      </div>
+
+      <!-- TOP LEFT -->
+      <div id="left-top-stack">
+        <div id="planet-rotation-ring">
+          PLANET ROT
+          <canvas id="rotation-canvas" width="54" height="54"></canvas>
+        </div>
+        <div id="solar-display">
+          <span id="solar-name">— STAR —</span>
+          <span id="solar-subtitle"></span>
+          <span id="axial-tilt-display"></span>
+          <span id="moon-count-display"></span>
+          <span id="world-phenomenon-display"></span>
+        </div>
+      </div>
+      <div id="active-traits-ribbon"></div>
+
+      <!-- TOP RIGHT (Moons sit cleanly beneath #credits-hud) -->
+      <div id="moon-display"></div>
+
+      <!-- MID LEFT: Power Bar -->
+      <div id="strength-bar-container">
+        <div id="strength-label">POWER</div>
+        <div id="strength-outer"><div id="strength-fill" style="height:50%"></div></div>
+      </div>
+
+      <!-- LOWER CENTER: Syzygy Forecast + Tide Bar -->
+      <div id="tide-bar-container">
+        <div id="syzygy-forecast">ORBITS NOMINAL</div>
+        <div id="tide-bar-label">◁ FREEZE ZONE · TIDE LEVEL · BURN ZONE ▷</div>
+        <div id="tide-bar-outer">
+          <div id="tide-bar-fill" style="width:50%"></div>
+          <div id="tide-bar-safe-marker" style="left:35%; width:30%;"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM TOOLBAR (clears 30px #musicDisplay bar!) -->
+      <div id="tool-bar">
+        <button class="tool-btn active" data-tool="channel" data-accent="#00aaff" title="Channel [1]">
+          <span class="tool-icon">🌊</span><span class="tool-label">CHANNEL [1]</span>
+        </button>
+        <button class="tool-btn" data-tool="dam" data-accent="#aa6633" title="Dam [2]">
+          <span class="tool-icon">🧱</span><span class="tool-label">DAM [2]</span>
+        </button>
+        <button class="tool-btn" data-tool="pump" data-accent="#ff8800" title="Pump [3]">
+          <span class="tool-icon">⚙️</span><span class="tool-label">PUMP [3]</span>
+        </button>
+        <button class="tool-btn" data-tool="gate" data-accent="#aa44ff" title="Gate [4]">
+          <span class="tool-icon">🔀</span><span class="tool-label">GATE [4]</span>
+        </button>
+        <button class="tool-btn" data-tool="remove" data-accent="#ff4444" title="Remove [5]">
+          <span class="tool-icon">❌</span><span class="tool-label">REMOVE [5]</span>
+        </button>
+        <button class="tool-btn" data-tool="colony" data-accent="#00ffcc" title="Colony [6]">
+          <span class="tool-icon">🏛</span><span class="tool-label">COLONY [6]</span>
+        </button>
+        <button id="tool-help-btn" class="tool-btn" title="Quick Reference [H]" style="
+          border-color: rgba(255,200,0,0.48); color: #ffcc00; text-shadow: 0 0 6px #ffcc00;
+        ">
+          <span class="tool-icon">❓</span><span class="tool-label">HELP [H]</span>
+        </button>
+      </div>
+
+      <!-- QUICK REFERENCE OVERLAY [H] -->
+      <div id="tool-help-overlay" class="tg-modal-backdrop">
+        <div class="tg-modal-card" style="border-color:#ffcc44;box-shadow:0 0 40px rgba(255,200,0,0.32);">
+          <div style="color:#ffcc00;font-size:14px;font-weight:700;letter-spacing:0.18em;margin-bottom:12px;text-align:center;text-shadow:0 0 14px #ffcc00;">
+            ❓ TACTICAL FIELD REFERENCE
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;font-size:9.5px;line-height:1.55;color:#aaddff;text-align:left;">
+            <div style="background:rgba(0,30,60,0.65);border:1px solid #00aaff55;border-radius:7px;padding:8px 10px;">
+              <div style="color:#00aaff;font-weight:700;font-size:10.5px;margin-bottom:2px;">🌊 CHANNEL [1]</div>
+              Critters slurp into channels and flow toward the nearest colony. Placing a Channel or Gate across a continent carves a glowing <b>Passage</b> that removes terrain drag.
+            </div>
+            <div style="background:rgba(40,20,0,0.55);border:1px solid #aa663355;border-radius:7px;padding:8px 10px;">
+              <div style="color:#cc8855;font-weight:700;font-size:10.5px;margin-bottom:2px;">🧱 DAM [2]</div>
+              Blocks tide surges and redirects swarms along its leeward face, cutting environmental hazard lethality by 50% in its shelter pocket.
+            </div>
+            <div style="background:rgba(60,30,0,0.55);border:1px solid #ff880055;border-radius:7px;padding:8px 10px;">
+              <div style="color:#ff8800;font-weight:700;font-size:10.5px;margin-bottom:2px;">⚙️ PUMP [3]</div>
+              Launches critters straight toward the nearest hatchery colony on entry, and modulates tidal velocity.
+            </div>
+            <div style="background:rgba(40,0,60,0.55);border:1px solid #aa44ff55;border-radius:7px;padding:8px 10px;">
+              <div style="color:#cc88ff;font-weight:700;font-size:10.5px;margin-bottom:2px;">🔀 GATE [4]</div>
+              Velocity booster — imparts a strong downstream kick along your network's flow direction (also carves continent passages).
+            </div>
+            <div style="background:rgba(0,40,30,0.65);border:1px solid #00ffcc55;border-radius:7px;padding:8px 10px;">
+              <div style="color:#00ffcc;font-weight:700;font-size:10.5px;margin-bottom:2px;">🏛 COLONY [6]</div>
+              Hatchery + shelter + economy generator (bonus credits over bathymetric thermal vents). Upgrade Tiers 0–3 in <b>🏪 SHOP [B]</b>.
+            </div>
+            <div style="background:rgba(50,0,0,0.55);border:1px solid #ff444455;border-radius:7px;padding:8px 10px;">
+              <div style="color:#ff6666;font-weight:700;font-size:10.5px;margin-bottom:2px;">❌ REMOVE [5]</div>
+              Clears a voxel cleanly so you can re-route networks or salvage threatened colonies.
+            </div>
+          </div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,200,255,0.22);font-size:9.5px;color:#88b8d8;line-height:1.65;text-align:left;">
+            <b style="color:#ffcc44;">⌨ HOTKEYS:</b>
+            Drag / <kbd>WASD</kbd> / <kbd>QE</kbd> Orbit · Scroll Zoom · <kbd>1–6</kbd> Tools · <kbd>+ / −</kbd> Tidal Power ·
+            <kbd>B</kbd> Shop · <kbd>C</kbd> Field Codex · <kbd>M</kbd> Mute · <kbd>[ / ]</kbd> Soundtrack Track · <kbd>H</kbd> Help.<br>
+            <b style="color:#ff8866;">⚠ POWER PARADOX:</b> Higher Power triggers bigger food blooms (more babies to protect!) + seismic backlash on adjacent structures. Survive 5 rounds for <b>Tidal Genesis Ascension</b>.
+          </div>
+          <button id="tool-help-close" style="
+            width:100%; margin-top:12px; padding:8px;
+            background:rgba(0,65,115,0.9); border:1.5px solid #00eeff;
+            color:#00eeff; border-radius:7px; cursor:pointer;
+            font-family:inherit; font-size:10px; letter-spacing:0.14em;
+            text-shadow:0 0 8px #00eeff;
+          ">↩ CLOSE [H or ESC]</button>
+        </div>
+      </div>
+
+      <!-- FIELD CODEX MODAL [C] (Logs · 12 Achievements w/ .doi Seals · Evolution · Live .dxf Astrolabe) -->
+      <div id="codex-overlay" class="tg-modal-backdrop">
+        <div class="tg-modal-card" style="border-color:#00ffcc;box-shadow:0 0 42px rgba(0,255,200,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="color:#00ffcc;font-size:14px;font-weight:700;letter-spacing:0.16em;text-shadow:0 0 12px #00ffcc;">
+              📖 M.S.V. THALASSA — FIELD CODEX
+            </div>
+            <div id="codex-ach-counter" style="color:#ffcc44;font-size:10px;letter-spacing:0.1em;">0 / 12 SEALS</div>
+          </div>
+          <div class="codex-tabs">
+            <button class="codex-tab active" data-codex-tab="logs">FIELD LOGS</button>
+            <button class="codex-tab" data-codex-tab="achievements">ACHIEVEMENTS</button>
+            <button class="codex-tab" data-codex-tab="evolution">EVOLUTION</button>
+            <button class="codex-tab" data-codex-tab="astrolabe">ASTROLABE</button>
+          </div>
+          <div id="codex-body" style="min-height:240px;font-size:10px;line-height:1.65;color:#aaddff;"></div>
+          <button id="codex-close-btn" style="
+            width:100%; margin-top:12px; padding:8px;
+            background:rgba(0,65,115,0.9); border:1.5px solid #00ffcc;
+            color:#00ffcc; border-radius:7px; cursor:pointer;
+            font-family:inherit; font-size:10px; letter-spacing:0.14em;
+          ">↩ RESUME [C or ESC]</button>
+        </div>
+      </div>
+
+      <div id="msg-center"><div class="msg-text" id="msg-text"></div></div>
+      <div id="crosshair"></div>
+      <div id="warning-flash"></div>
+
+      <!-- Van Allen Radiation Belt warning (Gas Giants only) -->
+      <div id="radiation-warning" style="
+        display:none; position:fixed; top:50%; right:14px; transform:translateY(-50%);
+        background:rgba(40,0,60,0.92); border:2px solid #cc00ff;
+        border-radius:10px; padding:8px 12px; color:#cc00ff;
+        font-size:8.5px; letter-spacing:0.1em;
+        text-shadow:0 0 10px #cc00ff; pointer-events:none; z-index:15;
+        text-align:center; max-width:108px;
+      ">
+        <div style="font-size:18px; margin-bottom:2px;">☢</div>
+        <div style="font-weight:700;">VAN ALLEN</div>
+        <div style="font-weight:700; margin-bottom:4px;">BELT</div>
+        <div id="rad-count" style="font-size:15px; font-weight:700; color:#ff44ff;">0</div>
+        <div style="font-size:7px; color:#aa44cc; margin-top:1px;">IRRADIATED</div>
+        <div id="rad-bar" style="
+          margin-top:5px; height:4px; border-radius:2px;
+          background:linear-gradient(90deg,#660099,#ff00ff); width:100%;
+        "></div>
+      </div>
+    </div>
+
+    <script src="tidal-kernel.js"></script>
+    <script type="module" src="main.js"></script>
+
+    <script>
+      (() => {
+        const splashRoot = document.getElementById('tg-loading-splash');
+        if (!splashRoot) return;
+        let isReady = false, minElapsed = false, isHidden = false;
+        const maybeHide = () => {
+          if (isHidden || !isReady || !minElapsed) return;
+          isHidden = true;
+          splashRoot.classList.add('is-hiding');
+          window.setTimeout(() => splashRoot.remove(), 420);
+        };
+        window.setTimeout(() => { minElapsed = true; maybeHide(); }, 550);
+        if (document.readyState === 'complete') { isReady = true; maybeHide(); }
+        else window.addEventListener('load', () => { isReady = true; maybeHide(); }, { once: true });
+      })();
+    </script>
+  </body>
+</html>

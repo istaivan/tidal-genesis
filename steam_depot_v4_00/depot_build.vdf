@@ -1,0 +1,11 @@
+"DepotBuildConfig"
+{
+  "DepotID" "0"
+  "ContentRoot" "D:/DPS Phaser Projects/Tidal Genesis Micro Jam 058 May 2026/dist/win-unpacked"
+  "FileMapping"
+  {
+    "LocalPath" "*"
+    "DepotPath" "."
+    "recursive" "1"
+  }
+}

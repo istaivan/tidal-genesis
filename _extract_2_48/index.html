@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TIDAL GENESIS — Voxel Planet Survival</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://esm.sh/three@0.160.0",
+          "three/": "https://esm.sh/three@0.160.0/",
+          "tone": "https://esm.sh/tone@14.7.77"
+        }
+      }
+    </script>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background-color: #000010; overflow: hidden; font-family: 'Orbitron', sans-serif; }
+      canvas { display: block; }
+      #ui-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 10;
+      }
+      #hud-top {
+        position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+        display: flex; gap: 18px; align-items: center; pointer-events: none;
+      }
+      .hud-panel {
+        background: rgba(0,20,40,0.82); border: 1px solid rgba(0,220,255,0.35);
+        border-radius: 8px; padding: 8px 16px; color: #00eeff;
+        font-size: 11px; letter-spacing: 0.08em; backdrop-filter: blur(6px);
+        text-shadow: 0 0 8px #00eeff;
+      }
+      .hud-panel span { font-size: 16px; font-weight: 700; color: #fff; display: block; }
+      #hud-title {
+        background: rgba(0,10,30,0.9); border: 1px solid rgba(180,0,255,0.5);
+        border-radius: 8px; padding: 6px 18px; color: #cc88ff;
+        font-size: 13px; font-weight: 700; letter-spacing: 0.15em;
+        text-shadow: 0 0 12px #cc88ff;
+      }
+      #tide-bar-container {
+        position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+        width: min(600px, 80vw); pointer-events: none;
+      }
+      #tide-bar-label {
+        color: #00eeff; font-size: 10px; letter-spacing: 0.12em;
+        text-align: center; margin-bottom: 4px; text-shadow: 0 0 6px #00eeff;
+      }
+      #tide-bar-outer {
+        width: 100%; height: 18px; background: rgba(0,20,40,0.8);
+        border: 1px solid rgba(0,200,255,0.4); border-radius: 9px; overflow: hidden; position: relative;
+      }
+      #tide-bar-fill {
+        height: 100%; background: linear-gradient(90deg, #0044ff, #00eeff, #ff00aa);
+        transition: width 0.3s; border-radius: 9px;
+      }
+      #tide-bar-safe-marker {
+        position: absolute; top: 0; height: 100%; width: 3px;
+        background: rgba(0,255,100,0.9); border-radius: 2px;
+      }
+      #moon-display {
+        position: absolute; top: 16px; right: 16px;
+        display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+      }
+      .moon-info {
+        background: rgba(0,10,30,0.8); border: 1px solid rgba(150,100,255,0.3);
+        border-radius: 6px; padding: 4px 10px; color: #aa77ff; font-size: 9px;
+        letter-spacing: 0.06em; text-shadow: 0 0 6px #aa77ff;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .moon-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #tool-bar {
+        position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+        display: flex; gap: 8px; pointer-events: all;
+      }
+      .tool-btn {
+        background: rgba(0,20,50,0.9); border: 2px solid rgba(0,200,255,0.4);
+        border-radius: 8px; padding: 8px 14px; color: #00eeff; cursor: pointer;
+        font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.08em;
+        transition: all 0.15s; text-shadow: 0 0 6px #00eeff;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+      }
+      .tool-btn:hover { background: rgba(0,80,140,0.9); border-color: #00eeff; }
+      .tool-btn.active {
+        background: rgba(0,120,200,0.9); border-color: #00ffcc;
+        color: #00ffcc; text-shadow: 0 0 10px #00ffcc;
+        box-shadow: 0 0 12px rgba(0,255,200,0.4);
+      }
+      /* Subtle per-tool accent on the bottom border so each tool's color
+         is glanceable even when not active. */
+      .tool-btn[data-accent="#00aaff"] { border-bottom-color: #00aaff; }
+      .tool-btn[data-accent="#aa6633"] { border-bottom-color: #cc8855; }
+      .tool-btn[data-accent="#ff8800"] { border-bottom-color: #ff8800; }
+      .tool-btn[data-accent="#aa44ff"] { border-bottom-color: #cc88ff; }
+      .tool-btn[data-accent="#ff4444"] { border-bottom-color: #ff6666; }
+      .tool-btn[data-accent="#00ffcc"] { border-bottom-color: #00ffcc; }
+      #tool-help-btn:hover { background: rgba(60,40,0,0.9); border-color: #ffcc00 !important; }
+      .tool-btn .tool-icon { font-size: 18px; }
+      .tool-btn .tool-label { font-size: 9px; }
+      #strength-bar-container {
+        position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+        display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+      }
+      #strength-label { color: #ff6600; font-size: 9px; letter-spacing: 0.1em; text-shadow: 0 0 6px #ff6600; writing-mode: vertical-rl; }
+      #strength-outer {
+        width: 16px; height: 160px; background: rgba(0,20,40,0.8);
+        border: 1px solid rgba(255,100,0,0.4); border-radius: 8px; overflow: hidden;
+        display: flex; flex-direction: column-reverse;
+      }
+      #strength-fill {
+        width: 100%; background: linear-gradient(0deg, #ff2200, #ff8800, #ffee00);
+        transition: height 0.3s; border-radius: 8px;
+      }
+      #warning-flash {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none; border-radius: 0; opacity: 0;
+        background: radial-gradient(ellipse at center, transparent 50%, rgba(255,0,0,0.4) 100%);
+        transition: opacity 0.2s;
+      }
+      #planet-rotation-ring {
+        position: absolute; top: 16px; left: 16px;
+        background: rgba(0,10,30,0.82); border: 1px solid rgba(255,200,0,0.35);
+        border-radius: 8px; padding: 8px; color: #ffcc00; font-size: 9px;
+        letter-spacing: 0.06em; text-shadow: 0 0 6px #ffcc00; pointer-events: none;
+      }
+      #rotation-canvas { display: block; margin: 4px auto 0; }
+      #score-display {
+        position: absolute; bottom: 110px; right: 16px;
+        background: rgba(0,10,30,0.85); border: 1px solid rgba(0,255,150,0.4);
+        border-radius: 8px; padding: 8px 14px; color: #00ff99;
+        font-size: 10px; letter-spacing: 0.08em; pointer-events: none;
+        text-shadow: 0 0 8px #00ff99;
+      }
+      #score-display .score-val { font-size: 20px; font-weight: 700; color: #fff; display: block; }
+      #msg-center {
+        position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+        text-align: center; pointer-events: none;
+      }
+      #msg-center .msg-text {
+        color: #ff4488; font-size: clamp(13px,2.5vw,20px); font-weight: 700;
+        letter-spacing: 0.12em; text-shadow: 0 0 18px currentColor;
+        opacity: 0; transition: opacity 0.4s;
+      }
+      #crosshair {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 24px; height: 24px; pointer-events: none;
+      }
+      #crosshair::before, #crosshair::after {
+        content: ''; position: absolute; background: rgba(0,255,200,0.8);
+        border-radius: 2px;
+      }
+      #crosshair::before { width: 2px; height: 100%; top: 0; left: 50%; transform: translateX(-50%); }
+      #crosshair::after { height: 2px; width: 100%; top: 50%; left: 0; transform: translateY(-50%); }
+      #tutorial-panel {
+        position: absolute; top: 50%; left: 16px; transform: translateY(-50%);
+        background: rgba(0,10,30,0.9); border: 1px solid rgba(0,200,255,0.3);
+        border-radius: 8px; padding: 12px 16px; color: #88ccff; font-size: 9px;
+        letter-spacing: 0.06em; line-height: 1.7; max-width: 200px;
+        pointer-events: none; margin-top: 100px;
+      }
+      #tutorial-panel h4 { color: #00eeff; margin: 0 0 6px; font-size: 10px; }
+      #tutorial-panel kbd {
+        background: rgba(0,80,140,0.8); border: 1px solid rgba(0,200,255,0.4);
+        border-radius: 3px; padding: 1px 4px; font-family: monospace;
+        font-size: 9px; color: #fff;
+      }
+    </style>
+  
+<style>
+    #tg-loading-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(ellipse at center, #001a33 0%, #000010 60%, #000005 100%);
+        opacity: 1;
+        transition: opacity 500ms ease-in-out;
+        font-family: 'Orbitron', sans-serif;
+    }
+
+    #tg-loading-splash.is-hiding {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    #tg-loading-splash .tg-splash__content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        text-align: center;
+        color: #00eeff;
+    }
+
+    #tg-loading-splash .tg-splash__title {
+        font-size: clamp(22px, 4vw, 38px);
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        color: #00eeff;
+        text-shadow: 0 0 20px #00eeff, 0 0 40px rgba(0,180,255,0.55);
+        animation: tg-splash-pulse 2.4s ease-in-out infinite;
+    }
+
+    #tg-loading-splash .tg-splash__sub {
+        font-size: clamp(10px, 1.4vw, 13px);
+        letter-spacing: 0.32em;
+        color: #cc88ff;
+        text-shadow: 0 0 12px #cc88ff;
+        opacity: 0.88;
+    }
+
+    #tg-loading-splash .tg-splash__hex {
+        width: 90px;
+        height: 90px;
+        position: relative;
+        animation: tg-splash-spin 6s linear infinite;
+    }
+    #tg-loading-splash .tg-splash__hex svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 0 14px #00eeff);
+    }
+
+    #tg-loading-splash .tg-splash__bar {
+        width: clamp(180px, 36vw, 320px);
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(0, 80, 140, 0.45);
+        overflow: hidden;
+        position: relative;
+    }
+    #tg-loading-splash .tg-splash__bar::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, #00eeff, transparent);
+        animation: tg-splash-sweep 1.6s linear infinite;
+    }
+
+    @keyframes tg-splash-pulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50%      { transform: scale(1.03); opacity: 0.88; }
+    }
+    @keyframes tg-splash-spin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+    }
+    @keyframes tg-splash-sweep {
+        0%   { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+</style></head>
+  <body>
+<div id="tg-loading-splash" aria-live="polite">
+    <div class="tg-splash__content">
+        <div class="tg-splash__hex" aria-hidden="true">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="#00eeff" stroke-width="2"/>
+                <polygon points="50,20 75,35 75,65 50,80 25,65 25,35" fill="none" stroke="#cc88ff" stroke-width="1.5" opacity="0.75"/>
+                <circle cx="50" cy="50" r="6" fill="#00eeff"/>
+            </svg>
+        </div>
+        <div class="tg-splash__title">⬡ TIDAL GENESIS ⬡</div>
+        <div class="tg-splash__sub">VOXEL PLANET SURVIVAL</div>
+        <div class="tg-splash__bar" aria-label="Loading"></div>
+    </div>
+</div>
+    <div id="ui-overlay">
+      <div id="hud-top">
+        <div class="hud-panel">COLONIES<span id="colony-count">0</span></div>
+        <div id="hud-title">⬡ TIDAL GENESIS ⬡</div>
+        <div class="hud-panel">TIDE FORCE<span id="tide-force">0.0</span></div>
+      </div>
+
+      <div id="planet-rotation-ring">
+        PLANET ROT<br>
+        <canvas id="rotation-canvas" width="64" height="64"></canvas>
+      </div>
+
+      <div id="moon-display"></div>
+
+      <div id="strength-bar-container">
+        <div id="strength-label">POWER</div>
+        <div id="strength-outer"><div id="strength-fill" style="height:30%"></div></div>
+      </div>
+
+      <div id="tide-bar-container">
+        <div id="tide-bar-label">◁ FREEZE ZONE · TIDE LEVEL · BURN ZONE ▷</div>
+        <div id="tide-bar-outer">
+          <div id="tide-bar-fill" style="width:50%"></div>
+          <div id="tide-bar-safe-marker" style="left:35%; width:30%; background:rgba(0,255,100,0.15); border:none;"></div>
+        </div>
+      </div>
+
+      <div id="tool-bar">
+        <button class="tool-btn active" data-tool="channel" data-accent="#00aaff" title="1">
+          <span class="tool-icon">🌊</span><span class="tool-label">CHANNEL [1]</span>
+        </button>
+        <button class="tool-btn" data-tool="dam" data-accent="#aa6633" title="2">
+          <span class="tool-icon">🧱</span><span class="tool-label">DAM [2]</span>
+        </button>
+        <button class="tool-btn" data-tool="pump" data-accent="#ff8800" title="3">
+          <span class="tool-icon">⚙️</span><span class="tool-label">PUMP [3]</span>
+        </button>
+        <button class="tool-btn" data-tool="gate" data-accent="#aa44ff" title="4">
+          <span class="tool-icon">🔀</span><span class="tool-label">GATE [4]</span>
+        </button>
+        <button class="tool-btn" data-tool="remove" data-accent="#ff4444" title="5">
+          <span class="tool-icon">❌</span><span class="tool-label">REMOVE [5]</span>
+        </button>
+        <button class="tool-btn" data-tool="colony" data-accent="#00ffcc" title="6">
+          <span class="tool-icon">🏛</span><span class="tool-label">COLONY [6]</span>
+        </button>
+        <button id="tool-help-btn" title="Quick reference (H)" style="
+          background:rgba(0,20,50,0.9); border:2px solid rgba(255,200,0,0.45);
+          border-radius:8px; padding:8px 12px; color:#ffcc00; cursor:pointer;
+          font-family:'Orbitron',sans-serif; font-size:14px; line-height:1;
+          text-shadow:0 0 6px #ffcc00; transition:all 0.15s;
+          display:flex;flex-direction:column;align-items:center;gap:2px;
+        ">
+          <span style="font-size:18px;">❓</span>
+          <span style="font-size:9px;">HELP [H]</span>
+        </button>
+      </div>
+
+      <!-- In-game tool reference overlay (toggled by Help button or H key) -->
+      <div id="tool-help-overlay" style="
+        display:none; position:fixed; inset:0; z-index:200;
+        background:rgba(0,5,15,0.88);
+        align-items:center; justify-content:center;
+        font-family:'Orbitron',sans-serif;
+      ">
+        <div style="
+          background:rgba(0,15,35,0.97); border:2px solid #ffcc44;
+          border-radius:14px; padding:20px 24px;
+          max-width:600px; max-height:84vh; overflow-y:auto;
+          box-shadow:0 0 40px rgba(255,200,0,0.35);
+        ">
+          <div style="color:#ffcc00;font-size:14px;font-weight:700;letter-spacing:0.18em;
+            margin-bottom:14px;text-align:center;text-shadow:0 0 14px #ffcc00;">
+            ❓ QUICK REFERENCE
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;font-size:10px;
+            line-height:1.55;color:#aaddff;text-align:left;">
+            <div style="background:rgba(0,30,60,0.6);border:1px solid #00aaff55;
+              border-radius:6px;padding:8px 10px;">
+              <div style="color:#00aaff;font-weight:700;font-size:11px;margin-bottom:2px;">
+                🌊 CHANNEL [1]</div>
+              Critters slurp into the trough and ride it downstream. Connect channels
+              into networks — flow auto-orients toward the nearest colony.
+            </div>
+            <div style="background:rgba(40,20,0,0.5);border:1px solid #aa663355;
+              border-radius:6px;padding:8px 10px;">
+              <div style="color:#cc8855;font-weight:700;font-size:11px;margin-bottom:2px;">
+                🧱 DAM [2]</div>
+              A wall that blocks critters and tide. They slide along it rather than
+              crossing. Useful to redirect critters away from danger.
+            </div>
+            <div style="background:rgba(60,30,0,0.5);border:1px solid #ff880055;
+              border-radius:6px;padding:8px 10px;">
+              <div style="color:#ff8800;font-weight:700;font-size:11px;margin-bottom:2px;">
+                ⚙️ PUMP [3]</div>
+              Bounces critters straight toward the nearest colony, not just along the
+              channel. Strong impulse on first entry. Place near danger to fling
+              survivors to safety.
+            </div>
+            <div style="background:rgba(40,0,60,0.5);border:1px solid #aa44ff55;
+              border-radius:6px;padding:8px 10px;">
+              <div style="color:#cc88ff;font-weight:700;font-size:11px;margin-bottom:2px;">
+                🔀 GATE [4]</div>
+              Velocity booster — one-shot kick along the network's flow direction
+              when a critter enters. Place gates along a channel to accelerate critters
+              downstream.
+            </div>
+            <div style="background:rgba(0,40,30,0.6);border:1px solid #00ffcc55;
+              border-radius:6px;padding:8px 10px;">
+              <div style="color:#00ffcc;font-weight:700;font-size:11px;margin-bottom:2px;">
+                🏛 COLONY [6]</div>
+              Hatchery + shelter. Earns credits/sec. Critters near a colony are
+              partially shielded from death. Upgrade at the shop for stronger
+              protection &amp; visible fortifications.
+            </div>
+            <div style="background:rgba(50,0,0,0.5);border:1px solid #ff444455;
+              border-radius:6px;padding:8px 10px;">
+              <div style="color:#ff6666;font-weight:700;font-size:11px;margin-bottom:2px;">
+                ❌ REMOVE [5]</div>
+              Clear a placed voxel. Use to redesign your network or remove a colony
+              that's about to be destroyed.
+            </div>
+          </div>
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(0,200,255,0.2);
+            font-size:10px;color:#88aacc;line-height:1.6;text-align:left;">
+            <b style="color:#ffcc44;">💰 SHOP</b> opens mid-round to spend credits on colony
+            and network upgrades. Higher-tier networks make critters slurp irresistibly
+            into channels. Higher-tier colonies survive harsher environments.<br>
+            <b style="color:#ff8888;">⚠ Session ends</b> if all critters die OR survival drops
+            under 30% in any round.
+          </div>
+          <button id="tool-help-close" style="
+            width:100%; margin-top:12px; padding:8px;
+            background:rgba(0,60,100,0.85); border:1.5px solid #00eeff;
+            color:#00eeff; border-radius:7px; cursor:pointer;
+            font-family:'Orbitron',sans-serif; font-size:10px; letter-spacing:0.14em;
+            text-shadow:0 0 8px #00eeff;
+          ">↩ CLOSE [H or ESC]</button>
+        </div>
+      </div>
+
+      <div id="score-display">
+        SURVIVAL SCORE<span class="score-val" id="score-val">0</span>
+      </div>
+
+      <div id="solar-display" style="
+        position:absolute; bottom:110px; left:50%; transform:translateX(-50%);
+        background:rgba(0,10,30,0.85); border:1px solid rgba(255,150,0,0.3);
+        border-radius:8px; padding:5px 14px; color:#ffaa44; font-size:9px;
+        letter-spacing:0.1em; pointer-events:none; text-align:center;
+        text-shadow:0 0 8px #ffaa44;">
+        <span id="solar-name">— STAR —</span>
+        <span id="solar-subtitle" style="display:block;font-size:8px;color:#ffcc88;margin-top:1px"></span>
+        <span id="axial-tilt-display" style="display:block;font-size:8px;color:#aaddff;margin-top:1px"></span>
+        <span id="moon-count-display" style="display:block;font-size:8px;color:#cc88ff;margin-top:1px"></span>
+      </div>
+
+      <div id="msg-center"><div class="msg-text" id="msg-text"></div></div>
+      <div id="crosshair"></div>
+      <div id="warning-flash"></div>
+
+      <!-- Radiation belt warning — only shown on gas giants -->
+      <div id="radiation-warning" style="
+        display:none; position:fixed; top:50%; right:20px; transform:translateY(-50%);
+        background:rgba(40,0,60,0.92); border:2px solid #cc00ff;
+        border-radius:10px; padding:10px 14px; color:#cc00ff;
+        font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:0.1em;
+        text-shadow:0 0 10px #cc00ff; pointer-events:none; z-index:15;
+        text-align:center; max-width:110px;
+      ">
+        <div style="font-size:20px; margin-bottom:4px;">☢</div>
+        <div style="font-weight:700; margin-bottom:3px;">VAN ALLEN</div>
+        <div style="font-weight:700; margin-bottom:6px;">BELT</div>
+        <div id="rad-count" style="font-size:16px; font-weight:700; color:#ff44ff;">0</div>
+        <div style="font-size:7px; color:#aa44cc; margin-top:2px;">IRRADIATED</div>
+        <div id="rad-bar" style="
+          margin-top:6px; height:4px; border-radius:2px;
+          background:linear-gradient(90deg,#660099,#ff00ff);
+          width:100%; transition:opacity 0.2s;
+        "></div>
+      </div>
+
+      <div id="tutorial-panel">
+        <h4>🎮 CONTROLS</h4>
+        <kbd>Left-drag</kbd> Orbit<br>
+        <kbd>Right-drag</kbd> Orbit (alt)<br>
+        <kbd>Scroll</kbd> Zoom<br>
+        <kbd>Q/E A/D</kbd> Orbit keys<br>
+        <kbd>Click</kbd> Place voxel<br>
+        <kbd>1-6</kbd> Tool select<br>
+        <kbd>+/-</kbd> Power level<br>
+        <kbd>M</kbd> Toggle audio<br>
+        <kbd>X</kbd> Cycle splash / End session<br>
+        <kbd>Enter</kbd> Confirm screens<br>
+        <br>
+        <span style="color:#00ffcc">🦎 Critters flee danger auto</span><br>
+        <span style="color:#ffcc00">🌊 Channels divert them</span><br>
+        <span style="color:#ff8800">⚠ More power = overpop</span><br>
+        <span style="color:#ff4488">Save 95%+ for huge bonus!</span>
+      </div>
+    </div>
+    <script type="module" src="main.js"></script>
+  
+<script>
+    (() => {
+        const splashRoot = document.getElementById('tg-loading-splash');
+        if (!splashRoot) return;
+
+        let isReady = false;
+        let isMinimumVisibleTimeElapsed = false;
+        let isHidden = false;
+
+        const maybeHideSplash = () => {
+            if (isHidden || !isReady || !isMinimumVisibleTimeElapsed) return;
+
+            isHidden = true;
+            splashRoot.classList.add('is-hiding');
+            window.setTimeout(() => splashRoot.remove(), 500);
+        };
+
+        const markReady = () => {
+            isReady = true;
+            maybeHideSplash();
+        };
+
+        window.setTimeout(() => {
+            isMinimumVisibleTimeElapsed = true;
+            maybeHideSplash();
+        }, 1000);
+
+        if (document.readyState === 'complete') {
+            markReady();
+        } else {
+            window.addEventListener('load', markReady, { once: true });
+        }
+
+        
+    })();
+</script></body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "game": "Tidal Genesis",
+  "version": "4.50",
+  "durationSec": 300,
+  "fps": 30,
+  "mp4_16x9": "TidalGenesis_Gameplay v4.50 - Y8 Itch GameJolt 1280 x 720.mp4",
+  "mp4_16x9_mb": 37.49,
+  "mp4_4x3": "TidalGenesis_Gameplay v4.50 - Y8 960 x 720.mp4",
+  "mp4_4x3_mb": 35.84,
+  "tracks": [
+    {
+      "t": 0,
+      "key": "titlebgm",
+      "file": "assets/music/titlebgm.mp3"
+    },
+    {
+      "t": 25,
+      "key": "bgm01",
+      "file": "assets/music/bgm01.mp3"
+    },
+    {
+      "t": 50,
+      "key": "bgm02",
+      "file": "assets/music/bgm02.mp3"
+    },
+    {
+      "t": 75,
+      "key": "bgm03",
+      "file": "assets/music/bgm03.mp3"
+    },
+    {
+      "t": 100,
+      "key": "bgm08",
+      "file": "assets/music/bgm08.mp3"
+    },
+    {
+      "t": 125,
+      "key": "bgm27",
+      "file": "assets/music/bgm27.mp3"
+    },
+    {
+      "t": 150,
+      "key": "bgm14",
+      "file": "assets/music/bgm14.mp3"
+    },
+    {
+      "t": 175,
+      "key": "bgm06",
+      "file": "assets/music/bgm06.mp3"
+    },
+    {
+      "t": 200,
+      "key": "bgm05",
+      "file": "assets/music/bgm05.mp3"
+    },
+    {
+      "t": 225,
+      "key": "bgm09",
+      "file": "assets/music/bgm09.mp3"
+    },
+    {
+      "t": 250,
+      "key": "bgm04",
+      "file": "assets/music/bgm04.mp3"
+    },
+    {
+      "t": 275,
+      "key": "hi-entry-bgm",
+      "file": "assets/music/hi-entry-bgm.mp3"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+Name,AchievementId,Title,Description,Threshold
+first_colony,ACH_FIRST_COLONY,"Homestead","Plant your first colony.",1
+perfect_round,ACH_PERFECT_ROUND,"Not One Lost","Finish a round with 95%+ survival.",95
+carve_passage,ACH_CARVE_PASSAGE,"Through The Mountain","Guide a critter through a continent via a carved channel.",1
+dam_shelter,ACH_DAM_SHELTER,"Lee Side","Shelter 10 critters behind dams in one round.",10
+backlash_survivor,ACH_BACKLASH_SURVIVOR,"Power Has A Price","Trigger 5 backlash breaks and still finish the round at 70%+.",5
+mastery_3,ACH_TIDAL_MASTERY,"Tidal Master","Earn the TIDAL MASTERY three-star rating.",3
+gas_steward,ACH_GAS_STEWARD,"Belt Runner","Complete a gas giant session without a single irradiation death.",0
+credits_1500,ACH_ENGINEER_ECONOMY,"Blue Chip Steward","Earn 1500 credits in one session.",1500

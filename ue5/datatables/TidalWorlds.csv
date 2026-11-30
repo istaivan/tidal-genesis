@@ -1,0 +1,9 @@
+Name,WorldId,DisplayName,Category,CritterName,DeathRateMult,FleeSpeedMult,ContinentCount,ContinentStyle,bGasGiant
+cryo_ocean,cryo_ocean,"Cryo Ocean",ice,"Glaciels",1.0,1.0,0,none,false
+shard_world,shard_world,"Shard World",ice,"Refractors",1.3,0.85,3,crystal_shards,false
+archipelago,archipelago,"Archipelago",rocky,"Tideweavers",1.2,0.75,5,rocky_islands,false
+lava_shelf,lava_shelf,"Lava Shelf",rocky,"Igniforms",1.6,1.1,4,lava_flows,false
+dustlands,dustlands,"Dustlands",rocky,"Burrowers",1.4,0.6,6,mesa_terrain,false
+jovian_ribbon,jovian_ribbon,"Jovian Ribbon",gas,"Zephyrins",1.5,1.3,0,none,true
+neptunian_veil,neptunian_veil,"Neptunian Veil",gas,"Vortexans",1.7,1.4,0,none,true
+chromatic_giant,chromatic_giant,"Chromatic Giant",gas,"Plasmidia",2.0,1.6,0,none,true

@@ -1,0 +1,6 @@
+Name,Strength,FlowRate,Instability,BacklashX100
+power1,1,0.02,0.0,0
+power2,2,0.06,0.01,0
+power3,3,0.14,0.04,10
+power4,4,0.28,0.12,30
+power5,5,0.5,0.35,70

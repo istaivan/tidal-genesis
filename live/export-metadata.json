@@ -1,0 +1,9 @@
+{
+  "name": "Tidal Genesis 2.48",
+  "revisionLabel": "Help Overlay, Onboarding Tips, Tool Accents, Audio Fix",
+  "description": "In-game ❓ HELP button + H key opens a quick reference for every tool. Tool buttons now have per-tool accent colors so each one is glanceable. First-round onboarding tips appear at 8s/25s/45s to teach new players the basic loop (place tools → plant a colony → open the shop). Fixed silent upgrade fanfare audio (was using window.Tone which was never set).",
+  "mode": "Universal",
+  "exportDate": "2026-05-17T00:00:00.000Z",
+  "assetCount": 19,
+  "assetTypes": ["image"]
+}

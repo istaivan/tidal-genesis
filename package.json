@@ -1,0 +1,52 @@
+{
+  "name": "tidal-genesis",
+  "version": "4.5.0",
+  "description": "Tidal Genesis v4.50 — 3D Exo-World Tidal Survival (All 8 Unique World Mechanics Live, 3-Layer Radiation Bursts, Live Fluid Flux, 3D Colony Integrity & Shop Repair, Synchronized .dxf Astrolabe, 5-Language WASM, 6 Polyasset Formats & 38-Track Calm Soundtrack).",
+  "author": "Douglas P. Stoothoff",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable",
+    "dist:dir": "electron-builder --win dir",
+    "lines": "python tools/linecount.py --write",
+    "zip": "python tools/package_zips.py"
+  },
+  "build": {
+    "appId": "com.stoothoff.tidalgenesis",
+    "productName": "Tidal Genesis",
+    "copyright": "Copyright © 2026 Douglas P. Stoothoff",
+    "files": [
+      "desktop/**",
+      "live/**",
+      "!live/assets/music/**/*.mp3",
+      "!live/assets/music/**/*.ogg",
+      "!live/assets/music/**/*.wav",
+      "!live/assets/music/**/*.flac"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "portable",
+        "dir"
+      ],
+      "icon": "desktop/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "TidalGenesis-v4_50-win64.exe"
+    },
+    "asarUnpack": [
+      "**/*.opus",
+      "**/*.mid",
+      "**/*.wasm"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^43.7.1",
+    "electron-builder": "^26.15.3"
+  }
+}

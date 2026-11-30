@@ -1,0 +1,7 @@
+﻿L3
+module=TidalGenesis
+dll=D:\DPS Phaser Projects\Tidal Genesis Micro Jam 058 May 2026\ue5\Binaries\Win64\UnrealEditor-TidalGenesis.dll
+built=2026-07-22 10:55:12Z
+engine=C:\Program Files\Epic Games\UE_5.8
+config=Development
+platform=Win64
